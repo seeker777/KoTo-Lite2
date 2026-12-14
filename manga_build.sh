@@ -350,6 +350,14 @@ python3 lite/r44_translation_settings_cleanup.py
 git add -A
 git commit -q -m "clean up the translation settings screen"
 
+### r45: the translated patch takes the original bubble's colour (sampled from
+### the page, text colour by contrast), and chapter rows only wear a translate
+### mark when the chapter is translated or on its way; the outline icon that
+### sat on every row is gone, translating stays in the selection menu
+python3 lite/r45_bubble_colour_and_chapter_marks.py
+git add -A
+git commit -q -m "bubble colour patches, no outline translate marks"
+
 ### Keep only Arabic and English resources
 cat > /tmp/loc.py <<'PYEOF'
 import re
@@ -386,12 +394,12 @@ fi
 ### each new rNN updates it here along with the tag and the release notes.
 APK=$(ls app/build/outputs/apk/benchmark/*arm64-v8a*.apk | head -1)
 VER=$(grep -oP "versionName = '\K[^']+" app/build.gradle | head -1)
-cp "$APK" "/tmp/kotolite-$VER-r44.apk"
+cp "$APK" "/tmp/kotolite-$VER-r45.apk"
 {
   echo "### apk"
   echo '```'
-  ls -l "/tmp/kotolite-$VER-r44.apk"
-  sha256sum "/tmp/kotolite-$VER-r44.apk"
+  ls -l "/tmp/kotolite-$VER-r45.apk"
+  sha256sum "/tmp/kotolite-$VER-r45.apk"
   echo '```'
 } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
@@ -404,17 +412,17 @@ fi
 ### Release notes describe ONLY the current version's changes (Ahmed: no accumulated history).
 ### Each new rNN replaces the "What changed" section below; do not append older sections.
 {
-  printf '%s\n' "kotolite $VER-r44 (based on Kototoro $VER, manga-only build)" ""
-  printf '%s\n' "What changed in r44:"
-  printf '%s\n' "- Cleaned up the translation settings screen: the explanation paragraphs and the diagnostic status text are gone, so the screen is just the controls."
-  printf '%s\n' "- The translate-the-whole-chapter button still appears in the translation settings while a chapter is open."
+  printf '%s\n' "kotolite $VER-r45 (based on Kototoro $VER, manga-only build)" ""
+  printf '%s\n' "What changed in r45:"
+  printf '%s\n' "- The translated text now sits in a patch the colour of the original speech bubble instead of always white: a black bubble stays black with white Arabic text, a white bubble stays white."
+  printf '%s\n' "- Chapter rows no longer carry an outline translate icon on every chapter; only the filled badge on a translated chapter remains. Translating a chapter still works from the selection menu."
 } > /tmp/notes.txt
-TAG="kotolite-$VER-r44"
+TAG="kotolite-$VER-r45"
 gh release delete "$TAG" --yes -R "$GITHUB_REPOSITORY" 2>/dev/null || true
 gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" >/dev/null 2>&1 || true
 ok=0
 for i in 1 2 3 4 5; do
-  if gh release create -R "$GITHUB_REPOSITORY" "$TAG" "/tmp/kotolite-$VER-r44.apk" --title "kotolite $VER-r44" --notes-file /tmp/notes.txt; then ok=1; break; fi
+  if gh release create -R "$GITHUB_REPOSITORY" "$TAG" "/tmp/kotolite-$VER-r45.apk" --title "kotolite $VER-r45" --notes-file /tmp/notes.txt; then ok=1; break; fi
   echo "release create attempt $i failed, retrying in 20s"
   sleep 20
 done
