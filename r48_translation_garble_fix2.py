@@ -186,7 +186,7 @@ rep(
         val words = LATIN_TOKEN.findAll(source).map { digitRepair(it.value.lowercase()) }.toList()
         if (words.size != 1 || words[0] !in GLOSSARY) return false
         val arabic = translated.filter { it in '؀'..'ۿ' || it == ' ' }.trim()
-        return arabic.isNotEmpty() && GLOSSARY[words[0]] !in arabic
+        return arabic.isNotEmpty() && GLOSSARY.getValue(words[0]) !in arabic
     }""",
 )
 
