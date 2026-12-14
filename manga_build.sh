@@ -336,6 +336,13 @@ python3 lite/r42_translation_fix.py
 git add -A
 git commit -q -m "pack chapters with no-text pages into their CBZ"
 
+### r43: opening a manhwa no longer waits on the download folder: the saved-copy
+### lookup runs beside the source fetch, fast paths only, badge prime off the main
+### thread, and each load records where its time went
+python3 lite/r43_details_load_fix.py
+git add -A
+git commit -q -m "details load no longer waits on the download folder"
+
 ### Keep only Arabic and English resources
 cat > /tmp/loc.py <<'PYEOF'
 import re
@@ -386,7 +393,11 @@ fi
 
 ### Publish
 {
-  printf '%s\n' "kotolite $VER-r42 (based on Kototoro $VER, manga-only build)" ""
+  printf '%s\n' "kotolite $VER-r43 (based on Kototoro $VER, manga-only build)" ""
+  printf '%s\n' "What changed in r43:"
+  printf '%s\n' "- Fixed: opening a manhwa no longer waits on the download folder before asking the source, so chapter lists load as fast as the source answers instead of sitting on Loading chapters for seconds."
+  printf '%s\n' "- The translated-chapter badges are checked in the background instead of freezing the chapter list while they are counted."
+  printf '%s\n' ""
   printf '%s\n' "What changed in r42:"
   printf '%s\n' "- Fixed: a chapter with blank or no-text pages now packs into its CBZ like any other, instead of staying as loose per-page files."
   printf '%s\n' "- Each translated chapter is kept as one CBZ file in a folder per manhwa/manga, like chapter downloads. Once the CBZ is verified, the loose per-page files are removed, so nothing loose is left in the folder you picked."
@@ -426,12 +437,12 @@ fi
   printf '%s\n' "- The Spaces settings entry is gone, with its screen and the switcher UI that only configured it. Manga is the only space left in the build, so the library, search and the reader behave as before."
   printf '%s\n' "- Everything else is as in r4."
 } > /tmp/notes.txt
-TAG="kotolite-$VER-r42"
+TAG="kotolite-$VER-r43"
 gh release delete "$TAG" --yes -R "$GITHUB_REPOSITORY" 2>/dev/null || true
 gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" >/dev/null 2>&1 || true
 ok=0
 for i in 1 2 3 4 5; do
-  if gh release create -R "$GITHUB_REPOSITORY" "$TAG" "/tmp/kotolite-$VER.apk" --title "kotolite $VER-r42" --notes-file /tmp/notes.txt; then ok=1; break; fi
+  if gh release create -R "$GITHUB_REPOSITORY" "$TAG" "/tmp/kotolite-$VER.apk" --title "kotolite $VER-r43" --notes-file /tmp/notes.txt; then ok=1; break; fi
   echo "release create attempt $i failed, retrying in 20s"
   sleep 20
 done
