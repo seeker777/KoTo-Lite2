@@ -323,6 +323,13 @@ python3 lite/r40_translation_fix.py
 git add -A
 git commit -q -m "one archive per translated chapter"
 
+### r41: the CBZ is the chapter: loose originals go once the archive is verified, a chapter
+### packs as soon as its queue run finishes, and the scratch cache of pages read on the fly
+### moves out of the folder he picked into the app's own folder
+python3 lite/r41_translation_fix.py
+git add -A
+git commit -q -m "keep one archive per translated chapter and nothing loose"
+
 ### Keep only Arabic and English resources
 cat > /tmp/loc.py <<'PYEOF'
 import re
