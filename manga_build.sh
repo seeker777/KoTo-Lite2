@@ -375,14 +375,16 @@ if ! ./gradlew :app:assembleBenchmark --no-daemon --stacktrace > /tmp/build.log 
 fi
 
 ### Package
+### The APK file name must carry the r number (Ahmed), matching the release tag below;
+### each new rNN updates it here along with the tag and the release notes.
 APK=$(ls app/build/outputs/apk/benchmark/*arm64-v8a*.apk | head -1)
 VER=$(grep -oP "versionName = '\K[^']+" app/build.gradle | head -1)
-cp "$APK" "/tmp/kotolite-$VER.apk"
+cp "$APK" "/tmp/kotolite-$VER-r43.apk"
 {
   echo "### apk"
   echo '```'
-  ls -l "/tmp/kotolite-$VER.apk"
-  sha256sum "/tmp/kotolite-$VER.apk"
+  ls -l "/tmp/kotolite-$VER-r43.apk"
+  sha256sum "/tmp/kotolite-$VER-r43.apk"
   echo '```'
 } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
@@ -405,7 +407,7 @@ gh release delete "$TAG" --yes -R "$GITHUB_REPOSITORY" 2>/dev/null || true
 gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" >/dev/null 2>&1 || true
 ok=0
 for i in 1 2 3 4 5; do
-  if gh release create -R "$GITHUB_REPOSITORY" "$TAG" "/tmp/kotolite-$VER.apk" --title "kotolite $VER-r43" --notes-file /tmp/notes.txt; then ok=1; break; fi
+  if gh release create -R "$GITHUB_REPOSITORY" "$TAG" "/tmp/kotolite-$VER-r43.apk" --title "kotolite $VER-r43" --notes-file /tmp/notes.txt; then ok=1; break; fi
   echo "release create attempt $i failed, retrying in 20s"
   sleep 20
 done
