@@ -374,6 +374,13 @@ python3 lite/r47_translation_garble_fix.py
 git add -A
 git commit -q -m "fix garbled display-lettering translation"
 
+### r48: garble detection in any case (digit/lowercase fragments), common
+### words translated not transliterated (HERO? -> بطل؟), AI answers guarded
+### too, display text drawn at display size on a feathered art-matched patch
+python3 lite/r48_translation_garble_fix2.py
+git add -A
+git commit -q -m "close the garbled translation cases"
+
 ### Keep only Arabic and English resources
 cat > /tmp/loc.py <<'PYEOF'
 import re
@@ -410,12 +417,12 @@ fi
 ### each new rNN updates it here along with the tag and the release notes.
 APK=$(ls app/build/outputs/apk/benchmark/*arm64-v8a*.apk | head -1)
 VER=$(grep -oP "versionName = '\K[^']+" app/build.gradle | head -1)
-cp "$APK" "/tmp/kotolite-$VER-r47.apk"
+cp "$APK" "/tmp/kotolite-$VER-r48.apk"
 {
   echo "### apk"
   echo '```'
-  ls -l "/tmp/kotolite-$VER-r47.apk"
-  sha256sum "/tmp/kotolite-$VER-r47.apk"
+  ls -l "/tmp/kotolite-$VER-r48.apk"
+  sha256sum "/tmp/kotolite-$VER-r48.apk"
   echo '```'
 } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
@@ -428,19 +435,17 @@ fi
 ### Release notes describe ONLY the current version's changes (Ahmed: no accumulated history).
 ### Each new rNN replaces the "What changed" section below; do not append older sections.
 {
-  printf '%s\n' "kotolite $VER-r47 (based on Kototoro $VER, manga-only build)" ""
-  printf '%s\n' "What changed in r47:"
-  printf '%s
-' "- Fixed garbled translation on stylised lettering: merged and mangled words are repaired before translating, leftover English fragments no longer appear inside the Arabic, and sentences continuing on the next page keep their comma."
-  printf '%s
-' "- Translated bubbles now reliably take the original bubble colour, even with heavy white lettering on a dark or coloured bubble. Pages already stored with garbled text retranslate when reopened; finished chapter files keep their drawing until translated again."
+  printf '%s\n' "kotolite $VER-r48 (based on Kototoro $VER, manga-only build)" ""
+  printf '%s\n' "What changed in r48:"
+  printf '%s\n' "- Translation garble is gone for good: leftover English fragments in any case no longer appear inside the Arabic, and common words translate instead of being sounded out."
+  printf '%s\n' "- Big display text is drawn big again, on a soft patch that matches the artwork colour instead of a hard black box. Pages stored with garbled text retranslate when reopened; finished chapter files keep their text until translated again."
 } > /tmp/notes.txt
-TAG="kotolite-$VER-r47"
+TAG="kotolite-$VER-r48"
 gh release delete "$TAG" --yes -R "$GITHUB_REPOSITORY" 2>/dev/null || true
 gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" >/dev/null 2>&1 || true
 ok=0
 for i in 1 2 3 4 5; do
-  if gh release create -R "$GITHUB_REPOSITORY" "$TAG" "/tmp/kotolite-$VER-r47.apk" --title "kotolite $VER-r47" --notes-file /tmp/notes.txt; then ok=1; break; fi
+  if gh release create -R "$GITHUB_REPOSITORY" "$TAG" "/tmp/kotolite-$VER-r48.apk" --title "kotolite $VER-r48" --notes-file /tmp/notes.txt; then ok=1; break; fi
   echo "release create attempt $i failed, retrying in 20s"
   sleep 20
 done
