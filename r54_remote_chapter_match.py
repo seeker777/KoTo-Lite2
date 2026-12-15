@@ -139,13 +139,13 @@ rep(DETAILS, """    fun remoteChapter(chapterId: Long): ContentChapter? =
             }.getOrDefault(chapter.url)
                 .substringAfterLast('/')
                 .substringBefore('#')
-                .replace(Regex("(?i)\\.(cbz|zip|rar|7z|pdf|epub)$"), "")
+                .replace(Regex("(?i)\\\\.(cbz|zip|rar|7z|pdf|epub)$"), "")
             val text = listOfNotNull(chapter.title, name).joinToString(" ")
             val explicit = Regex(
-                "(?i)(?:chapter|chap|ch|episode|ep|#)\\s*\\.?\\s*(\\d+(?:\\.\\d+)?)",
+                "(?i)(?:chapter|chap|ch|episode|ep|#)\\\\s*\\\\.?\\\\s*(\\\\d+(?:\\\\.\\\\d+)?)",
             ).findAll(text).mapNotNull { it.groupValues[1].toFloatOrNull() }.toList()
             if (explicit.isNotEmpty()) return explicit.distinct()
-            return Regex("(\\d+(?:\\.\\d+)?)").findAll(text)
+            return Regex("(\\\\d+(?:\\\\.\\\\d+)?)").findAll(text)
                 .mapNotNull { it.groupValues[1].toFloatOrNull() }
                 .filter { it > 0f }
                 .toList()
