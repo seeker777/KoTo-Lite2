@@ -414,6 +414,14 @@ python3 lite/r52_name_protection_fix.py
 git add -A
 git commit -q -m "name protection only on strong signals"
 
+### r53: a chapter whose downloaded/translated files were deleted outside
+### the app opens from its source again instead of dead-ending on
+### "Can't open InputStream"; stale page lists, archive index entries and
+### translation badges are pruned to match the disk
+python3 lite/r53_missing_chapter_files.py
+git add -A
+git commit -q -m "deleted chapter files fall back to the source"
+
 ### Keep only Arabic and English resources
 cat > /tmp/loc.py <<'PYEOF'
 import re
@@ -450,12 +458,12 @@ fi
 ### each new rNN updates it here along with the tag and the release notes.
 APK=$(ls app/build/outputs/apk/benchmark/*arm64-v8a*.apk | head -1)
 VER=$(grep -oP "versionName = '\K[^']+" app/build.gradle | head -1)
-cp "$APK" "/tmp/kotolite-$VER-r52.apk"
+cp "$APK" "/tmp/kotolite-$VER-r53.apk"
 {
   echo "### apk"
   echo '```'
-  ls -l "/tmp/kotolite-$VER-r52.apk"
-  sha256sum "/tmp/kotolite-$VER-r52.apk"
+  ls -l "/tmp/kotolite-$VER-r53.apk"
+  sha256sum "/tmp/kotolite-$VER-r53.apk"
   echo '```'
 } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
@@ -468,17 +476,16 @@ fi
 ### Release notes describe ONLY the current version's changes (Ahmed: no accumulated history).
 ### Each new rNN replaces the "What changed" section below; do not append older sections.
 {
-  printf '%s\n' "kotolite $VER-r52 (based on Kototoro $VER, manga-only build)" ""
-  printf '%s\n' "What changed in r52:"
-  printf '%s\n' "- Translation fix: ordinary English words are translated again instead of being sounded out (guarantee, evacuation, fleeing, excellent, won't), while character names are still kept and transliterated. Look-alike-word and idiom corrections from r51 remain."
-  printf '%s\n' "- Pages translated by older versions retranslate when reopened; finished chapter files keep their text until translated again."
+  printf '%s\n' "kotolite $VER-r53 (based on Kototoro $VER, manga-only build)" ""
+  printf '%s\n' "What changed in r53:"
+  printf '%s\n' "- Fix: a chapter whose downloaded or translated files were deleted outside the app now opens normally and loads from its source again, instead of stopping on a Can't open InputStream error. Partial or corrupt chapter files fall back the same way, and chapter marks are cleared when their files are gone."
 } > /tmp/notes.txt
-TAG="kotolite-$VER-r52"
+TAG="kotolite-$VER-r53"
 gh release delete "$TAG" --yes -R "$GITHUB_REPOSITORY" 2>/dev/null || true
 gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" >/dev/null 2>&1 || true
 ok=0
 for i in 1 2 3 4 5; do
-  if gh release create -R "$GITHUB_REPOSITORY" "$TAG" "/tmp/kotolite-$VER-r52.apk" --title "kotolite $VER-r52" --notes-file /tmp/notes.txt; then ok=1; break; fi
+  if gh release create -R "$GITHUB_REPOSITORY" "$TAG" "/tmp/kotolite-$VER-r53.apk" --title "kotolite $VER-r53" --notes-file /tmp/notes.txt; then ok=1; break; fi
   echo "release create attempt $i failed, retrying in 20s"
   sleep 20
 done
