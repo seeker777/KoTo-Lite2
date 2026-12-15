@@ -107,6 +107,33 @@ rep(LOADER, """            if (local.isNotEmpty() && !local.hasMissingLocalPages
             }""")
 
 # ------------------------------------------------------------- TranslateArchive
+rep(ARCHIVE, """    private val entryCache = ConcurrentHashMap<Long, Set<String>>()""",
+    """    private val entryCache = ConcurrentHashMap<Long, Set<String>>()
+
+    /** A chapter's page ids in reading order, read from its archive once. */
+    private val orderCache = ConcurrentHashMap<Long, List<Long>>()""")
+
+# A repacked or deleted chapter must not keep serving its old page order.
+rep(ARCHIVE, """    private fun pruneChapter(chapterId: Long) {
+        entryCache.remove(chapterId)""",
+    """    private fun pruneChapter(chapterId: Long) {
+        entryCache.remove(chapterId)
+        orderCache.remove(chapterId)""")
+rep(ARCHIVE, """        saveKeys()
+        entryCache.remove(chapterId)
+        staged.deleteRecursively()""",
+    """        saveKeys()
+        entryCache.remove(chapterId)
+        orderCache.remove(chapterId)
+        staged.deleteRecursively()""")
+rep(ARCHIVE, """        index.clear()
+        keyIndex.clear()
+        entryCache.clear()""",
+    """        index.clear()
+        keyIndex.clear()
+        entryCache.clear()
+        orderCache.clear()""")
+
 rep(ARCHIVE, """    fun readBlocks(chapterId: Long, key: String): String? {""",
     """    /**
      * The chapter's page ids in reading order, as packed into the archive, or null for
@@ -394,6 +421,7 @@ rep(GRADLE, 'versionCode = 1340', 'versionCode = 1341')
 need(LOADER, 'offline=$offline')
 need(CACHE, 'fun keyAt')
 need(CACHE, 'fun writeOrder')
+need(ARCHIVE, 'val orderCache')
 need(ARCHIVE, 'fun readOrder')
 need(ARCHIVE, 'ORDER_ENTRY')
 need(RUNNER, 'by-order')
