@@ -389,6 +389,14 @@ python3 lite/r49_translation_names_sfx.py
 git add -A
 git commit -q -m "preserve names, transliterate SFX, clean stray fragments"
 
+### r50: translation layer v2, fusha everywhere, no Gemini: page bubbles
+### translated as one numbered context block with validation and fallback,
+### automated review retries only bad bubbles, MSA normalisation, wider
+### manhwa glossary, loose pages from older layers retranslate
+python3 lite/r50_translation_v2_msa.py
+git add -A
+git commit -q -m "translation layer v2, MSA everywhere, no Gemini"
+
 ### Keep only Arabic and English resources
 cat > /tmp/loc.py <<'PYEOF'
 import re
@@ -425,12 +433,12 @@ fi
 ### each new rNN updates it here along with the tag and the release notes.
 APK=$(ls app/build/outputs/apk/benchmark/*arm64-v8a*.apk | head -1)
 VER=$(grep -oP "versionName = '\K[^']+" app/build.gradle | head -1)
-cp "$APK" "/tmp/kotolite-$VER-r49.apk"
+cp "$APK" "/tmp/kotolite-$VER-r50.apk"
 {
   echo "### apk"
   echo '```'
-  ls -l "/tmp/kotolite-$VER-r49.apk"
-  sha256sum "/tmp/kotolite-$VER-r49.apk"
+  ls -l "/tmp/kotolite-$VER-r50.apk"
+  sha256sum "/tmp/kotolite-$VER-r50.apk"
   echo '```'
 } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
@@ -443,17 +451,17 @@ fi
 ### Release notes describe ONLY the current version's changes (Ahmed: no accumulated history).
 ### Each new rNN replaces the "What changed" section below; do not append older sections.
 {
-  printf '%s\n' "kotolite $VER-r49 (based on Kototoro $VER, manga-only build)" ""
-  printf '%s\n' "What changed in r49:"
-  printf '%s\n' "- Names stay themselves in translation instead of being replaced with a different Arabic name, and sound effects like psht are written in Arabic instead of left in English letters."
-  printf '%s\n' "- Stray fragments and duplicated clauses no longer appear inside translated bubbles. Pages stored with those errors retranslate when reopened; finished chapter files keep their text until translated again."
+  printf '%s\n' "kotolite $VER-r50 (based on Kototoro $VER, manga-only build)" ""
+  printf '%s\n' "What changed in r50:"
+  printf '%s\n' "- Translation rebuilt: bubbles are now translated together with their context instead of one by one, in Modern Standard Arabic everywhere, with an automatic review that retries bad bubbles before saving. No Gemini is used."
+  printf '%s\n' "- Pages translated by older versions retranslate when reopened; finished chapter files keep their text until translated again."
 } > /tmp/notes.txt
-TAG="kotolite-$VER-r49"
+TAG="kotolite-$VER-r50"
 gh release delete "$TAG" --yes -R "$GITHUB_REPOSITORY" 2>/dev/null || true
 gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" >/dev/null 2>&1 || true
 ok=0
 for i in 1 2 3 4 5; do
-  if gh release create -R "$GITHUB_REPOSITORY" "$TAG" "/tmp/kotolite-$VER-r49.apk" --title "kotolite $VER-r49" --notes-file /tmp/notes.txt; then ok=1; break; fi
+  if gh release create -R "$GITHUB_REPOSITORY" "$TAG" "/tmp/kotolite-$VER-r50.apk" --title "kotolite $VER-r50" --notes-file /tmp/notes.txt; then ok=1; break; fi
   echo "release create attempt $i failed, retrying in 20s"
   sleep 20
 done
