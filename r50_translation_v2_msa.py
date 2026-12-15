@@ -278,12 +278,12 @@ rep(CLEANUP, '''        "strength" to "القوة", "weak" to "ضعيف", "stron
         "immortal" to "خالد", "mortal" to "فانٍ",
         // Murim / martial arts (Heavenly Demon pair as reference).
         "murim" to "الموريم", "jianghu" to "جيانغهو", "qi" to "تشي",
-        "chi" to "تشي", "cultivation" to "التنمية", "disciple" to "تلميذ",
+        "chi" to "تشي", "cultivation" to "الزراعة", "disciple" to "تلميذ",
         "elder" to "شيخ", "dantian" to "دانتيان", "meridian" to "خط طاقة",
         "meridians" to "خطوط الطاقة", "breakthrough" to "اختراق",
         "orthodox" to "الأرثوذكسية", "unorthodox" to "غير الأرثوذكسية",
         // Engineering / estate (Greatest Estate Developer pair).
-        "estate" to "ضيعة", "engineer" to "مهندس", "construction" to "بناء",
+        "estate" to "مقاطعة", "engineer" to "مهندس", "construction" to "بناء",
         "blueprint" to "مخطط", "territory" to "إقليم", "fief" to "إقطاعية",
         "baron" to "بارون", "count" to "كونت", "duke" to "دوق",
         "debt" to "دين", "loan" to "قرض", "interest" to "فائدة",
@@ -291,7 +291,7 @@ rep(CLEANUP, '''        "strength" to "القوة", "weak" to "ضعيف", "stron
         // Sports / school (Wind Breaker pair).
         "cycling" to "ركوب الدراجات", "race" to "سباق", "bike" to "دراجة",
         "bicycle" to "دراجة", "gear" to "ترس", "school" to "مدرسة",
-        "student" to "طالب", "teacher" to "معلم", "crew" to "طاقم",
+        "student" to "طالب", "teacher" to "معلم", "crew" to "فريق",
         "captain" to "قائد", "training" to "تدريب",
         "competition" to "منافسة", "team" to "فريق",
     )''')
