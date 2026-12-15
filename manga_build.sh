@@ -405,6 +405,15 @@ python3 lite/r51_translation_confusables.py
 git add -A
 git commit -q -m "confusable words, protected names, idioms"
 
+### r52: name protection stops eating ordinary English (Ahmed: r51 made
+### translation much worse). ~10,000-word common-English list so ordinary
+### words are never placeholder-protected/sounded out (guarantee, evacuation,
+### fleeing, excellent, won't, yourselves), names only on strong signals,
+### sounded-out common words retry unprotected
+python3 lite/r52_name_protection_fix.py
+git add -A
+git commit -q -m "name protection only on strong signals"
+
 ### Keep only Arabic and English resources
 cat > /tmp/loc.py <<'PYEOF'
 import re
@@ -441,12 +450,12 @@ fi
 ### each new rNN updates it here along with the tag and the release notes.
 APK=$(ls app/build/outputs/apk/benchmark/*arm64-v8a*.apk | head -1)
 VER=$(grep -oP "versionName = '\K[^']+" app/build.gradle | head -1)
-cp "$APK" "/tmp/kotolite-$VER-r51.apk"
+cp "$APK" "/tmp/kotolite-$VER-r52.apk"
 {
   echo "### apk"
   echo '```'
-  ls -l "/tmp/kotolite-$VER-r51.apk"
-  sha256sum "/tmp/kotolite-$VER-r51.apk"
+  ls -l "/tmp/kotolite-$VER-r52.apk"
+  sha256sum "/tmp/kotolite-$VER-r52.apk"
   echo '```'
 } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
@@ -459,17 +468,17 @@ fi
 ### Release notes describe ONLY the current version's changes (Ahmed: no accumulated history).
 ### Each new rNN replaces the "What changed" section below; do not append older sections.
 {
-  printf '%s\n' "kotolite $VER-r51 (based on Kototoro $VER, manga-only build)" ""
-  printf '%s\n' "What changed in r51:"
-  printf '%s\n' "- Translation fixes: look-alike words are corrected from context (shut/shout, deaf/dead, he'll/hell), character names are kept and transliterated instead of translated or dropped, common idioms translate naturally, neighbouring bubbles stay separate, and display text is fully translated."
+  printf '%s\n' "kotolite $VER-r52 (based on Kototoro $VER, manga-only build)" ""
+  printf '%s\n' "What changed in r52:"
+  printf '%s\n' "- Translation fix: ordinary English words are translated again instead of being sounded out (guarantee, evacuation, fleeing, excellent, won't), while character names are still kept and transliterated. Look-alike-word and idiom corrections from r51 remain."
   printf '%s\n' "- Pages translated by older versions retranslate when reopened; finished chapter files keep their text until translated again."
 } > /tmp/notes.txt
-TAG="kotolite-$VER-r51"
+TAG="kotolite-$VER-r52"
 gh release delete "$TAG" --yes -R "$GITHUB_REPOSITORY" 2>/dev/null || true
 gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" >/dev/null 2>&1 || true
 ok=0
 for i in 1 2 3 4 5; do
-  if gh release create -R "$GITHUB_REPOSITORY" "$TAG" "/tmp/kotolite-$VER-r51.apk" --title "kotolite $VER-r51" --notes-file /tmp/notes.txt; then ok=1; break; fi
+  if gh release create -R "$GITHUB_REPOSITORY" "$TAG" "/tmp/kotolite-$VER-r52.apk" --title "kotolite $VER-r52" --notes-file /tmp/notes.txt; then ok=1; break; fi
   echo "release create attempt $i failed, retrying in 20s"
   sleep 20
 done
