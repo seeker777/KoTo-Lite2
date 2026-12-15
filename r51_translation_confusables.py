@@ -275,7 +275,7 @@ rep(CLEANUP, """    /**
         if ("franken" in words) {
             out = out.replace("صريحًا", "فرانكن").replace("صريحا", "فرانكن")
                 .replace("صريح", "فرانكن")
-                .replace(Regex("فرانكن(\\\\.\\.\\.!|…!)\\\\s*فرانكن"), "فرانكن$1")
+                .replace(Regex("فرانكن(\\\\.\\\\.\\\\.!|…!)\\\\s*فرانكن"), "فرانكن$1")
         }
         if ("twin" in words && "dogs" in words) {
             out = out.replace("للعصابة الرقيقة", "لعصابة الكلاب التوأم")
@@ -582,7 +582,7 @@ rep(ENGINE, """    private fun joins(previous: TranslateBlock, next: TranslateBl
         // separate, however near the boxes sit.
         val previousText = previous.original.trim()
         val nextText = next.original.trim()
-        if (previousText.lastOrNull() in ".!?…" &&
+        if (previousText.isNotEmpty() && previousText.last() in ".!?…" &&
             nextText.firstOrNull()?.isUpperCase() == true
         ) {
             return false
