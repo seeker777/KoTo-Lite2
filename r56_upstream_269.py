@@ -74,6 +74,9 @@ DANGLING = [
     'app/src/main/kotlin/org/skepsun/kototoro/settings/compose/LanPairingSettingsEntry.kt',
     'app/src/main/kotlin/org/skepsun/kototoro/settings/compose/LanSyncSettingsEntry.kt',
     'app/src/main/kotlin/org/skepsun/kototoro/video/ui/compose/VideoPlaybackLayout.kt',
+    # actual with no expect: the expect lived in the stripped sync.lan surface
+    'core-domain/src/jvmSharedMain/kotlin/org/skepsun/kototoro/sync/lan/LanSecureRandom.kt',
+    'core-domain/src/iosMain/kotlin/org/skepsun/kototoro/sync/lan/LanSecureRandom.kt',
 ]
 for path in DANGLING:
     if os.path.exists(path):
