@@ -77,6 +77,16 @@ DANGLING = [
     # actual with no expect: the expect lived in the stripped sync.lan surface
     'core-domain/src/jvmSharedMain/kotlin/org/skepsun/kototoro/sync/lan/LanSecureRandom.kt',
     'core-domain/src/iosMain/kotlin/org/skepsun/kototoro/sync/lan/LanSecureRandom.kt',
+    # jvmMain IS compiled (core-library jvm target): whole desktop LAN surface dangles
+    'core-library/src/jvmMain/kotlin/org/skepsun/kototoro/core/library/DesktopLanLocalLink.kt',
+    'core-library/src/jvmMain/kotlin/org/skepsun/kototoro/core/library/DesktopLanPeerSession.kt',
+    'core-library/src/jvmMain/kotlin/org/skepsun/kototoro/core/library/JvmLanForegroundPairing.kt',
+    'core-library/src/jvmMain/kotlin/org/skepsun/kototoro/core/library/JvmLanPairingConnection.kt',
+    'core-library/src/jvmMain/kotlin/org/skepsun/kototoro/core/library/JvmLanPakeAuthenticator.kt',
+    'core-library/src/jvmMain/kotlin/org/skepsun/kototoro/core/library/LanLocalEndpointPolicy.kt',
+    'core-library/src/jvmMain/kotlin/org/skepsun/kototoro/core/library/LanNearbySync.kt',
+    'core-library/src/jvmMain/kotlin/org/skepsun/kototoro/core/library/LanPeerTrustStore.kt',
+    'core-library/src/jvmMain/kotlin/org/skepsun/kototoro/core/library/LanTlsPeerTransport.kt',
 ]
 for path in DANGLING:
     if os.path.exists(path):
