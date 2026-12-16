@@ -81,4 +81,68 @@ for root in ('app/src', 'core-ui/src', 'core-domain/src', 'core-library/src'):
                 if token in text:
                     die('%s still references %s' % (path, token))
 
+# --- 2.6.10 moved the community rating block to a new spot in the details
+# scrollable. The manga-only merge keeps the fork's file without the community
+# surface (no DetailsRating.kt, no communityContent/communityState/...), so the
+# relocated block and the new "saved in another source" notice dangle (CI run
+# 49791367507). Remove both; nothing else in the manga app calls them.
+SCROLLABLE = APP + '/details/ui/compose/DetailsScreenScrollable.kt'
+scrollable = read(SCROLLABLE)
+scrollable = scrollable.replace(
+    'import org.skepsun.kototoro.migration.ui.duplicate.duplicateSourceTitle\n', '')
+start = scrollable.find('            if (!preferLightweightFirstFrame && communityContent != null) {\n')
+end = scrollable.find('            if (!preferLightweightFirstFrame && relatedContent.isNotEmpty()) {', start)
+if start < 0 or end < 0:
+    die('rating block anchors not found in details scrollable')
+scrollable = scrollable[:start] + scrollable[end:]
+start = scrollable.find('@Composable\nprivate fun OtherSourceFavouriteNotice(')
+end = scrollable.find('@Composable\ninternal fun TemporaryDetailsReadOnlyNotice(', start)
+if start < 0 or end < 0:
+    die('OtherSourceFavouriteNotice anchors not found')
+scrollable = scrollable[:start] + scrollable[end:]
+for name in ('communityContent', 'DetailsRatingHost', 'communityState', 'communityViewModel',
+             'communityTrackerRefs', 'ratingBringIntoView', 'duplicateSourceTitle',
+             'OtherSourceFavouriteNotice'):
+    if name in scrollable:
+        die('details scrollable still references ' + name)
+with open(SCROLLABLE, 'w', encoding='utf-8') as handle:
+    handle.write(scrollable)
+print('r57: removed relocated rating block and saved-elsewhere notice from details scrollable')
+
+# --- DownloadWorker: the merge mixed upstream's openOutput() flow with the
+# fork's direct `output = createOutputWithFallback(...)`, leaving `return target`
+# and `standardOutput` with no declaration. Use `output` throughout.
+WORKER = APP + '/download/ui/worker/DownloadWorker.kt'
+worker = read(WORKER)
+old_cover = """                        file.deleteAwait()
+                    }
+                    return target
+                }
+                processStandardChapters(executionDetails, task, repo, destination, chaptersToSkip, output)
+"""
+new_cover = """                        file.deleteAwait()
+                    }
+                }
+                processStandardChapters(executionDetails, task, repo, destination, chaptersToSkip, output)
+"""
+if worker.count(old_cover) != 1:
+    die('DownloadWorker cover anchor not found')
+worker = worker.replace(old_cover, new_cover)
+old_tail = """                standardOutput.mergeWithExisting()
+                standardOutput.finish()
+                val localContent = LocalContentParser(standardOutput.rootFile, applicationContext.cacheDir).getContent(withDetails = true)
+"""
+new_tail = """                output.mergeWithExisting()
+                output.finish()
+                val localContent = LocalContentParser(output.rootFile, applicationContext.cacheDir).getContent(withDetails = true)
+"""
+if worker.count(old_tail) != 1:
+    die('DownloadWorker tail anchor not found')
+worker = worker.replace(old_tail, new_tail)
+if 'standardOutput' in worker or 'return target' in worker:
+    die('DownloadWorker still has dangling references')
+with open(WORKER, 'w', encoding='utf-8') as handle:
+    handle.write(worker)
+print('r57: fixed DownloadWorker output handling')
+
 print('r57: rebuilt on upstream 2.6.10, versionCode 1343')
