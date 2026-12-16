@@ -24,8 +24,8 @@ def read(path):
 
 
 gradle = read(GRADLE)
-if "versionName = '2.6.9'" not in gradle:
-    die('base is not upstream 2.6.9')
+if "versionName = '2.6.9'" not in gradle and "versionName = '2.6.10'" not in gradle:
+    die('base is not upstream 2.6.9 (or 2.6.10 via r57)')
 if 'DATABASE_VERSION = 93' not in read(DB):
     die('database version changed upstream; check migration before shipping')
 if gradle.count('\t\tversionCode = 1341') != 1:

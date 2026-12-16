@@ -6,8 +6,8 @@ git config user.name build
 trap 'echo "::error::manga_build failed at line $LINENO: $BASH_COMMAND"' ERR
 
 ### Move the checked-out upstream tree to the base tag this build targets
-git fetch -q --tags --force origin || git fetch -q origin tag v2.6.9
-git checkout -q -f v2.6.9
+git fetch -q --tags --force origin || git fetch -q origin tag v2.6.10
+git checkout -q -f v2.6.10
 
 ### Remember the upstream commit so restore_upstream.py can take files from it
 git rev-parse HEAD > /tmp/upstream_sha
@@ -485,6 +485,15 @@ python3 lite/r56_upstream_269.py
 git add -A
 git commit -q -m "rebuild on upstream 2.6.9"
 
+### r57: the same app on the upstream Kototoro 2.6.10 base (2.6.10: Mihon extensions
+### with missing content ratings load, staged details transitions with a faster Back);
+### the novel-only ambience feature it added is removed. Upstream's offline
+### adjacent-chapter change (ChaptersLoader/ReaderViewModel) is NOT in the build:
+### the fork's own reader files win the manga-only merge and already handle offline
+python3 lite/r57_upstream_2610.py
+git add -A
+git commit -q -m "rebuild on upstream 2.6.10"
+
 ### Keep only Arabic and English resources
 cat > /tmp/loc.py <<'PYEOF'
 import re
@@ -522,12 +531,12 @@ fi
 ### each new rNN updates it here along with the tag and the release notes.
 APK=$(ls app/build/outputs/apk/benchmark/*arm64-v8a*.apk | head -1)
 VER=$(grep -oP "versionName = '\K[^']+" app/build.gradle | head -1)
-cp "$APK" "/tmp/kotolite-$VER-r56.apk"
+cp "$APK" "/tmp/kotolite-$VER-r57.apk"
 {
   echo "### apk"
   echo '```'
-  ls -l "/tmp/kotolite-$VER-r56.apk"
-  sha256sum "/tmp/kotolite-$VER-r56.apk"
+  ls -l "/tmp/kotolite-$VER-r57.apk"
+  sha256sum "/tmp/kotolite-$VER-r57.apk"
   echo '```'
 } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
@@ -540,17 +549,17 @@ fi
 ### Release notes describe ONLY the current version's changes (Ahmed: no accumulated history).
 ### Each new rNN replaces the "What changed" section below; do not append older sections.
 {
-  printf '%s\n' "kotolite $VER-r56 (based on Kototoro $VER, manga-only build)" ""
-    printf '%s\n' "What changed in r56:"
-  printf '%s\n' "- Updated to Kototoro 2.6.9 (from 2.6.7): upstream manga reading and source-browsing fixes, Continue Reading bar fix, finishing the latest chapter clears its update badge, and compatibility/package-size fixes."
+  printf '%s\n' "kotolite $VER-r57 (based on Kototoro $VER, manga-only build)" ""
+  printf '%s\n' "What changed in r57:"
+  printf '%s\n' "- Updated to Kototoro 2.6.10 (from 2.6.9): Mihon sources with missing content ratings load, and smoother details transitions with a faster Back."
   printf '%s\n' "- All KoTo Lite features kept: Arabic translation (fusha, whole-chapter without Gemini, Gemini still available for reader pages), one CBZ per translated chapter, offline translated chapters, bubble colours, and the distinct delete-translation icon."
 } > /tmp/notes.txt
-TAG="kotolite-$VER-r56"
+TAG="kotolite-$VER-r57"
 gh release delete "$TAG" --yes -R "$GITHUB_REPOSITORY" 2>/dev/null || true
 gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" >/dev/null 2>&1 || true
 ok=0
 for i in 1 2 3 4 5; do
-  if gh release create -R "$GITHUB_REPOSITORY" "$TAG" "/tmp/kotolite-$VER-r56.apk" --title "kotolite $VER-r56" --notes-file /tmp/notes.txt; then ok=1; break; fi
+  if gh release create -R "$GITHUB_REPOSITORY" "$TAG" "/tmp/kotolite-$VER-r57.apk" --title "kotolite $VER-r57" --notes-file /tmp/notes.txt; then ok=1; break; fi
   echo "release create attempt $i failed, retrying in 20s"
   sleep 20
 done
