@@ -6,6 +6,7 @@ manga-only merge and the r6-r55 chain. This step only records the base move
 and bumps versionCode 1341 (r55) -> 1342, asserting the base really is 2.6.9
 and the database version is unchanged, so his library carries over.
 """
+import os
 import sys
 
 GRADLE = 'app/build.gradle'
@@ -52,5 +53,31 @@ for name in ('lanPairingExperimental', 'lanSyncRelease', 'lanPairingNativeArtifa
 
 with open(GRADLE, 'w', encoding='utf-8') as handle:
     handle.write(gradle)
+
+# 2.6.8/2.6.9 added LAN-sync files (and one video layout) that reference
+# packages KoTo-Lite strips (sync.google, sync.lan, video.ui player helpers).
+# The merge kept these upstream-only additions inside fork-deleted areas, so
+# they dangle. KoTo-Lite ships without sync/video: remove the whole surface.
+# Verified no compiled referrers outside this set (settings entries are not
+# wired in; the noLanCamera stub stays harmless).
+DANGLING = [
+    'core-domain/src/commonMain/kotlin/org/skepsun/kototoro/history/domain/HistorySyncReconciler.kt',
+    'core-library/src/commonMain/kotlin/org/skepsun/kototoro/core/library/LanWorkImport.kt',
+    'core-library/src/commonMain/kotlin/org/skepsun/kototoro/core/library/LibraryLanProgressSync.kt',
+    'core-library/src/androidMain/kotlin/org/skepsun/kototoro/core/library/AndroidLanDeviceIdentity.kt',
+    'core-library/src/androidMain/kotlin/org/skepsun/kototoro/core/library/AndroidLanDiscovery.kt',
+    'core-library/src/androidMain/kotlin/org/skepsun/kototoro/core/library/AndroidLanForegroundPairing.kt',
+    'core-library/src/androidMain/kotlin/org/skepsun/kototoro/core/library/AndroidLanPairedProgress.kt',
+    'core-library/src/androidMain/kotlin/org/skepsun/kototoro/core/library/AndroidLanPairingSettingsSession.kt',
+    'core-library/src/androidMain/kotlin/org/skepsun/kototoro/core/library/AndroidLanSyncSettingsSession.kt',
+    'app/src/main/kotlin/org/skepsun/kototoro/settings/compose/LanPairingLuma.kt',
+    'app/src/main/kotlin/org/skepsun/kototoro/settings/compose/LanPairingSettingsEntry.kt',
+    'app/src/main/kotlin/org/skepsun/kototoro/settings/compose/LanSyncSettingsEntry.kt',
+    'app/src/main/kotlin/org/skepsun/kototoro/video/ui/compose/VideoPlaybackLayout.kt',
+]
+for path in DANGLING:
+    if os.path.exists(path):
+        os.remove(path)
+        print('r56: removed dangling ' + path)
 
 print('r56: rebuilt on upstream 2.6.9, versionCode 1342')
