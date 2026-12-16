@@ -2,10 +2,12 @@
 set -euo pipefail
 git config user.email build@local
 git config user.name build
+### Surface any chain failure as a check annotation (readable without log access)
+trap 'echo "::error::manga_build failed at line $LINENO: $BASH_COMMAND"' ERR
 
 ### Move the checked-out upstream tree to the base tag this build targets
-git fetch -q origin tag v2.6.9
-git checkout -q v2.6.9
+git fetch -q --tags --force origin || git fetch -q origin tag v2.6.9
+git checkout -q -f v2.6.9
 
 ### Remember the upstream commit so restore_upstream.py can take files from it
 git rev-parse HEAD > /tmp/upstream_sha
@@ -88,8 +90,27 @@ git fetch --depth=20 https://github.com/Asd12-h/Kotoro-manga-only manga-only:ref
 if ! git merge fork/manga-only -X theirs --no-commit --no-ff; then
   echo "merge had conflicts, resolving: fork side wins (it is the one that drops video/novel/translation)"
 fi
-for f in $(git status --porcelain | grep -E "^UD" | awk '{print $2}'); do git rm -q -f "$f"; done
-for f in $(git status --porcelain | grep -E "^(UU|AA|DU)" | awk '{print $2}'); do git checkout --theirs -- "$f" 2>/dev/null || true; git add "$f"; done
+### Resolve every unmerged path, not only UD/UU/AA/DU: new upstream files in
+### areas the fork deleted arrive as AU/UA/DD on a newer base and an unresolved
+### path makes the merge commit die with git exit 128. Fork side wins; a path
+### the fork deleted is removed, a path only upstream added is kept.
+git diff --name-only --diff-filter=U -z | while IFS= read -r -d '' f; do
+  if git cat-file -e ":3:$f" 2>/dev/null; then
+    git checkout --theirs -- "$f" 2>/dev/null || true
+    git add -- "$f"
+  elif git cat-file -e ":2:$f" 2>/dev/null && ! git ls-tree fork/manga-only -- "$f" | grep -q .; then
+    ### upstream-only addition inside a fork-deleted area: keep it only if the
+    ### fork never had the file (new in this base), else the fork deletion wins
+    if git merge-base --is-ancestor "$(git rev-parse fork/manga-only)" HEAD 2>/dev/null; then git add -- "$f"; else git rm -q -f -- "$f" || git add -- "$f"; fi
+  else
+    git rm -q -f -- "$f" 2>/dev/null || git add -- "$f"
+  fi
+done
+if git diff --name-only --diff-filter=U | grep -q .; then
+  echo "::error::unresolved merge paths remain:"
+  git diff --name-only --diff-filter=U | head -20 | while read -r f; do echo "::error::unmerged $f"; done
+  exit 1
+fi
 git commit -q -m "manga-only merge"
 
 ### Files the merge left as a stale hybrid: take upstream's version
@@ -461,7 +482,7 @@ PYEOF
 python3 /tmp/loc.py
 
 ### Build
-if ! ./gradlew :app:assembleBenchmark --no-daemon --stacktrace > /tmp/build.log 2>&1; then
+if ! ./gradlew :app:assembleBenchmark --no-daemon --stacktrace > /tmp/build.log 2>&1 && ! { sleep 30; ./gradlew :app:assembleBenchmark --no-daemon --stacktrace > /tmp/build.log 2>&1; }; then
   {
     echo "### gradle build failed"
     echo '```'
@@ -474,6 +495,7 @@ if ! ./gradlew :app:assembleBenchmark --no-daemon --stacktrace > /tmp/build.log 
     echo '```'
   } > /tmp/errs.txt
   cat /tmp/errs.txt
+  grep -E "^e: |error:|What went wrong" -A3 /tmp/build.log | head -30 | cut -c1-300 | while IFS= read -r l; do echo "::error::$l"; done || true
   [ -n "${GITHUB_STEP_SUMMARY:-}" ] && cat /tmp/errs.txt >> "$GITHUB_STEP_SUMMARY"
   exit 1
 fi
