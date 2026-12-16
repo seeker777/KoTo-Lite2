@@ -90,27 +90,44 @@ git fetch --depth=20 https://github.com/Asd12-h/Kotoro-manga-only manga-only:ref
 if ! git merge fork/manga-only -X theirs --no-commit --no-ff; then
   echo "merge had conflicts, resolving: fork side wins (it is the one that drops video/novel/translation)"
 fi
-### Resolve every unmerged path, not only UD/UU/AA/DU: new upstream files in
-### areas the fork deleted arrive as AU/UA/DD on a newer base and an unresolved
-### path makes the merge commit die with git exit 128. Fork side wins; a path
-### the fork deleted is removed, a path only upstream added is kept.
-git diff --name-only --diff-filter=U -z | while IFS= read -r -d '' f; do
-  if git cat-file -e ":3:$f" 2>/dev/null; then
-    git checkout --theirs -- "$f" 2>/dev/null || true
-    git add -- "$f"
-  elif git cat-file -e ":2:$f" 2>/dev/null && ! git ls-tree fork/manga-only -- "$f" | grep -q .; then
-    ### upstream-only addition inside a fork-deleted area: keep it only if the
-    ### fork never had the file (new in this base), else the fork deletion wins
-    if git merge-base --is-ancestor "$(git rev-parse fork/manga-only)" HEAD 2>/dev/null; then git add -- "$f"; else git rm -q -f -- "$f" || git add -- "$f"; fi
-  else
-    git rm -q -f -- "$f" 2>/dev/null || git add -- "$f"
-  fi
-done
-if git diff --name-only --diff-filter=U | grep -q .; then
-  echo "::error::unresolved merge paths remain:"
-  git diff --name-only --diff-filter=U | head -20 | while read -r f; do echo "::error::unmerged $f"; done
-  exit 1
-fi
+### Resolve every unmerged path via index stages (no shell pipeline: a
+### pipefail pipeline here died with git exit 128 on the 2.6.9 base).
+### Fork side (stage 3) wins; a path only upstream added (stage 2, absent
+### from the fork tree) is kept; anything else is removed.
+python3 - <<'PYMERGE'
+import subprocess
+def git(*a, check=False):
+    r = subprocess.run(['git', *a], capture_output=True, text=True)
+    if check and r.returncode:
+        raise SystemExit(f"git {' '.join(a)} failed: {r.stderr.strip()}")
+    return r
+out = git('ls-files', '-u', '-z').stdout
+stages = {}
+for entry in out.split('\0'):
+    if not entry:
+        continue
+    meta, path = entry.split('\t', 1)
+    stage = int(meta.split()[2])
+    stages.setdefault(path, set()).add(stage)
+fork_tree = set(git('ls-tree', '-r', '--name-only', 'fork/manga-only').stdout.splitlines())
+base_sha = git('merge-base', 'HEAD', 'fork/manga-only').stdout.strip()
+base_tree = set(git('ls-tree', '-r', '--name-only', base_sha).stdout.splitlines()) if base_sha else set()
+for path, st in sorted(stages.items()):
+    if 3 in st:
+        git('checkout', '--theirs', '--', path)
+        git('add', '--', path, check=True)
+    elif 2 in st and path not in fork_tree and path not in base_tree:
+        git('add', '--', path, check=True)
+    else:
+        git('rm', '-q', '-f', '--ignore-unmatch', '--', path)
+        git('add', '-A', '--', path)
+left = git('diff', '--name-only', '--diff-filter=U').stdout.strip()
+if left:
+    for f in left.splitlines()[:20]:
+        print(f"::error::unmerged {f}")
+    raise SystemExit('unresolved merge paths remain')
+print(f"merge conflicts resolved: {len(stages)} paths")
+PYMERGE
 git commit -q -m "manga-only merge"
 
 ### Files the merge left as a stale hybrid: take upstream's version
