@@ -176,4 +176,23 @@ with open(SCROLLABLE, 'w', encoding='utf-8') as handle:
     handle.write(scrollable)
 print('r56: removed saved-elsewhere banner from details scrollable')
 
+# 2.6.9 added a video-download quality preview helper at the end of
+# ChaptersPagesViewModel; its types (VideoCandidate, QualityProbeResult,
+# VideoSubtitleOption, resolveDownloadVideoCandidate) live in the stripped
+# video surface and nothing in the manga app calls it (run #28).
+PAGER_VM = 'app/src/main/kotlin/org/skepsun/kototoro/details/ui/pager/ChaptersPagesViewModel.kt'
+pager_vm = read(PAGER_VM)
+marker = '/** Only the selected sample is resolved here.'
+start = pager_vm.find(marker)
+if start < 0:
+    die('videoDownloadPreview marker not found')
+pager_vm = pager_vm[:start].rstrip() + '\n'
+for name in ('videoDownloadPreview', 'VideoCandidate', 'QualityProbeResult',
+             'VideoSubtitleOption', 'resolveDownloadVideoCandidate'):
+    if name in pager_vm:
+        die('pager view model still references ' + name)
+with open(PAGER_VM, 'w', encoding='utf-8') as handle:
+    handle.write(pager_vm)
+print('r56: removed orphan video download preview helper')
+
 print('r56: rebuilt on upstream 2.6.9, versionCode 1342')
