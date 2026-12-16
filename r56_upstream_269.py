@@ -29,7 +29,28 @@ if 'DATABASE_VERSION = 93' not in read(DB):
     die('database version changed upstream; check migration before shipping')
 if gradle.count('\t\tversionCode = 1341') != 1:
     die('expected versionCode 1341 from r55')
+gradle = gradle.replace('\t\tversionCode = 1341', '\t\tversionCode = 1342')
+
+# The manga-only merge (-X theirs) takes the fork's older head of
+# app/build.gradle, which predates upstream's LAN-sync defs, while the
+# upstream body below still references them (sourceSets, buildConfigField).
+# Restore the defs, off: KoTo-Lite ships without LAN sync, so the
+# noLanCamera source set is used everywhere.
+LAN_DEFS = (
+    "def lanPairingExperimental = false\n"
+    "def lanSyncRelease = false\n"
+    "def lanPairingNativeArtifact = null\n"
+)
+if 'def lanPairingExperimental' not in gradle:
+    anchor = "def arm64OnlyBuild = gradle.startParameter.projectProperties.containsKey('mangaOnlyArm64')\n"
+    if gradle.count(anchor) != 1:
+        die('arm64OnlyBuild anchor not found for LAN defs')
+    gradle = gradle.replace(anchor, anchor + LAN_DEFS)
+for name in ('lanPairingExperimental', 'lanSyncRelease', 'lanPairingNativeArtifact'):
+    if ('def ' + name) not in gradle:
+        die('missing gradle def ' + name)
+
 with open(GRADLE, 'w', encoding='utf-8') as handle:
-    handle.write(gradle.replace('\t\tversionCode = 1341', '\t\tversionCode = 1342'))
+    handle.write(gradle)
 
 print('r56: rebuilt on upstream 2.6.9, versionCode 1342')
