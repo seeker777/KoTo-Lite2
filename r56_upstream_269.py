@@ -93,4 +93,87 @@ for path in DANGLING:
         os.remove(path)
         print('r56: removed dangling ' + path)
 
+# 2.6.9 details screen gained a duplicate-favourite check whose view model
+# and sheet live in migration.ui, which KoTo-Lite strips; the merge kept the
+# usages but not the declarations (run #27: unresolved duplicateViewModel /
+# duplicateResult / skipDuplicateSheet). Remove the check: favouriting goes
+# straight to the default category or the category dialog, as before.
+DETAILS = 'app/src/main/kotlin/org/skepsun/kototoro/details/ui/compose/DetailsScreen.kt'
+details = read(DETAILS)
+old_flow = """    var pendingDuplicateCheck by remember { mutableStateOf(false) }
+    // A plain tap on the heart saves into the default category when one is set; a long press always asks.
+    var saveToDefaultCategory by remember { mutableStateOf(false) }
+    val favouriteScope = rememberCoroutineScope()
+    val startFavouriteFlow: (Boolean) -> Unit = { useDefault ->
+        val current = content
+        if (current != null && favouriteCategories.isEmpty()) {
+            saveToDefaultCategory = useDefault
+            pendingDuplicateCheck = true
+        } else {
+            detailsScreenState.setShowFavoriteDialog(true)
+        }
+    }
+"""
+new_flow = """    // A plain tap on the heart saves into the default category when one is set; a long press always asks.
+    val favouriteScope = rememberCoroutineScope()
+    val startFavouriteFlow: (Boolean) -> Unit = { useDefault ->
+        if (useDefault && content != null && favouriteCategories.isEmpty()) {
+            favouriteScope.launch {
+                if (!viewModel.saveToDefaultFavouriteCategory()) {
+                    detailsScreenState.setShowFavoriteDialog(true)
+                }
+            }
+        } else {
+            detailsScreenState.setShowFavoriteDialog(true)
+        }
+    }
+"""
+if details.count(old_flow) != 1:
+    die('startFavouriteFlow anchor not found')
+details = details.replace(old_flow, new_flow)
+
+old_preview = """    var savedElsewhere by remember(previewContent?.id, previewContent?.source?.name) {
+        mutableStateOf<FavouriteTitle?>(null)
+    }
+    LaunchedEffect(lifecycleOwner, previewContent?.id, previewContent?.source?.name,
+        previewContent?.title, previewContent?.altTitles) {
+        val current = previewContent ?: return@LaunchedEffect
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            savedElsewhere = duplicateViewModel.preview(current)
+        }
+    }
+"""
+if details.count(old_preview) != 1:
+    die('savedElsewhere preview anchor not found')
+details = details.replace(old_preview, '    val savedElsewhere: FavouriteTitle? = null\n')
+
+start = details.find('            val pendingDuplicateResult =')
+end = details.find('            if (showFavoriteDialog', start)
+if start < 0 or end < 0:
+    die('pending duplicate block anchors not found')
+details = details[:start] + details[end:]
+for name in ('duplicateViewModel', 'duplicateResult', 'skipDuplicateSheet',
+             'DuplicateFavouriteSheet', 'pendingDuplicateCheck', 'saveToDefaultCategory'):
+    if name in details:
+        die('details still references ' + name)
+with open(DETAILS, 'w', encoding='utf-8') as handle:
+    handle.write(details)
+print('r56: removed duplicate-favourite check from details')
+
+# Same stripped surface in the scrollable: migrationTitle() has no definition.
+SCROLLABLE = 'app/src/main/kotlin/org/skepsun/kototoro/details/ui/compose/DetailsScreenScrollable.kt'
+scrollable = read(SCROLLABLE)
+scrollable = scrollable.replace(
+    'import org.skepsun.kototoro.migration.ui.migrationTitle\n', '')
+start = scrollable.find('        if (savedElsewhere != null) {')
+end = scrollable.find('        if (sourceHealthNotice != null) {', start)
+if start < 0 or end < 0:
+    die('savedElsewhere banner anchors not found')
+scrollable = scrollable[:start] + scrollable[end:]
+if 'migrationTitle' in scrollable:
+    die('scrollable still references migrationTitle')
+with open(SCROLLABLE, 'w', encoding='utf-8') as handle:
+    handle.write(scrollable)
+print('r56: removed saved-elsewhere banner from details scrollable')
+
 print('r56: rebuilt on upstream 2.6.9, versionCode 1342')
